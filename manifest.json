@@ -1,0 +1,17 @@
+{
+  "name": "NurSaat",
+  "short_name": "NurSaat",
+  "description": "Мұсылмандарға арналған күнделікті, контекстке бейімделетін, AI қолдайтын рухани дұға қосымшасы. Жеке адамға бейімделген дұғалар, күн-түн уақытпен өзгеретін дұғалар, және пайғамбар с.а.с оқыған дұғалар жинағы.",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#f9fafb",
+  "theme_color": "#00A86B",
+  "icons": [
+    {
+      "src": "https://iili.io/FpNSBzF.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    }
+  ]
+}
