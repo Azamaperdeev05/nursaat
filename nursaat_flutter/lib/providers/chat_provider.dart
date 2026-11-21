@@ -63,7 +63,13 @@ class ChatProvider extends ChangeNotifier {
   }
 
   Future<void> sendMessage(String prompt, UserProfile? profile) async {
-    if (prompt.trim().isEmpty || activeChat == null) return;
+    // Тексеру
+    if (prompt.trim().isEmpty) return;
+    if (prompt.length > 2000) {
+      // Ұзын хабарламаны қысқарту
+      prompt = prompt.substring(0, 2000);
+    }
+    if (activeChat == null) return;
 
     _isLoading = true;
     notifyListeners();
@@ -119,7 +125,7 @@ class ChatProvider extends ChangeNotifier {
       final errorMessage = ChatMessage(
         id: 'msg-${DateTime.now().millisecondsSinceEpoch}-error',
         role: ChatRole.error,
-        content: 'Қате орын алды: $e',
+        content: 'Қате орын алды. Сәл кейінірек қайталап көріңіз.',
         timestamp: DateTime.now().millisecondsSinceEpoch,
       );
       await _addMessage(errorMessage);

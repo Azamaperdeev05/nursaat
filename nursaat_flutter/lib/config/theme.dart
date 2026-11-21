@@ -3,7 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 class AppColors {
   static const Color primary = Color(0xFF000000);
-  static const Color accent = Color(0xFF00A86B);
+  static const Color accent = Color(0xFF0A4F3A);
   static const Color surface = Color(0xFFF5F5F5);
   static const Color card = Color(0xFFFFFFFF);
   static const Color cardDark = Color(0xFF1A1A1A);

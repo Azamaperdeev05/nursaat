@@ -29,6 +29,10 @@ class AppProvider extends ChangeNotifier {
   double _latitude = 51.133333;
   double _longitude = 71.433333;
 
+  // Widget settings
+  String _widgetArabicFont = 'handjet';
+  String _widgetTheme = 'system';
+
   UserProfile? get userProfile => _userProfile;
   ThemeMode get themeMode => _themeMode;
   List<Dua> get savedDuas => _savedDuas;
@@ -42,6 +46,30 @@ class AppProvider extends ChangeNotifier {
   String get cityName => _cityName;
   double get latitude => _latitude;
   double get longitude => _longitude;
+  String get widgetArabicFont => _widgetArabicFont;
+  String get widgetTheme => _widgetTheme;
+
+  static const Map<String, Map<String, double>> _majorCitiesCoordinates = {
+    'Нұр-Сұлтан': {'lat': 51.133333, 'lng': 71.433333},
+    'Астана': {'lat': 51.133333, 'lng': 71.433333},
+    'Алматы': {'lat': 43.25, 'lng': 76.9},
+    'Шымкент': {'lat': 42.3, 'lng': 69.6},
+    'Қарағанды': {'lat': 49.8, 'lng': 73.1},
+    'Ақтөбе': {'lat': 50.28, 'lng': 57.17},
+    'Тараз': {'lat': 42.9, 'lng': 71.37},
+    'Павлодар': {'lat': 52.3, 'lng': 76.95},
+    'Өскемен': {'lat': 49.95, 'lng': 82.6},
+    'Семей': {'lat': 50.41, 'lng': 80.25},
+    'Атырау': {'lat': 47.1, 'lng': 51.9},
+    'Орал': {'lat': 51.23, 'lng': 51.37},
+    'Қызылорда': {'lat': 44.85, 'lng': 65.5},
+    'Қостанай': {'lat': 53.22, 'lng': 63.63},
+    'Петропавл': {'lat': 54.87, 'lng': 69.16},
+    'Ақтау': {'lat': 43.65, 'lng': 51.15},
+    'Көкшетау': {'lat': 53.28, 'lng': 69.38},
+    'Талдықорған': {'lat': 45.02, 'lng': 78.37},
+    'Түркістан': {'lat': 43.3, 'lng': 68.27},
+  };
 
   Future<void> init() async {
     _isOnboardingComplete = await _db.isOnboardingComplete();
@@ -51,6 +79,17 @@ class AppProvider extends ChangeNotifier {
     _notificationSettings = await _db.getNotificationSettings();
     _tutorialStatus = await _db.getTutorialStatus();
     _userStats = await _db.getUserStats();
+    
+    // Load theme from settings
+    final savedTheme = await _db.getSetting('theme');
+    if (savedTheme == 'dark') {
+      _themeMode = ThemeMode.dark;
+    } else if (savedTheme == 'light') {
+      _themeMode = ThemeMode.light;
+    } else {
+      _themeMode = ThemeMode.system;
+    }
+
     // Load prayer city from settings
     final savedLat = await _db.getSetting('latitude');
     final savedLng = await _db.getSetting('longitude');
@@ -58,6 +97,74 @@ class AppProvider extends ChangeNotifier {
     if (savedLat != null) _latitude = double.parse(savedLat);
     if (savedLng != null) _longitude = double.parse(savedLng);
     if (savedCity != null) _cityName = savedCity;
+
+    // Load widget settings
+    _widgetArabicFont = await _db.getSetting('widgetArabicFont') ?? 'handjet';
+    _widgetTheme = await _db.getSetting('widgetTheme') ?? 'system';
+
+    // Register callback for settings updates from native preferences window
+    WidgetService.registerSettingsCallback((settings) async {
+      bool changed = false;
+      if (settings.containsKey('arabicFont')) {
+        final val = settings['arabicFont'] as String;
+        if (_widgetArabicFont != val) {
+          _widgetArabicFont = val;
+          await _db.saveSetting('widgetArabicFont', val);
+          changed = true;
+        }
+      }
+      if (settings.containsKey('widgetTheme')) {
+        final val = settings['widgetTheme'] as String;
+        if (_widgetTheme != val) {
+          _widgetTheme = val;
+          await _db.saveSetting('widgetTheme', val);
+          changed = true;
+        }
+      }
+      if (settings.containsKey('themeMode')) {
+        final val = settings['themeMode'] as String;
+        ThemeMode newMode = ThemeMode.system;
+        if (val == 'dark') {
+          newMode = ThemeMode.dark;
+        } else if (val == 'light') {
+          newMode = ThemeMode.light;
+        }
+        if (_themeMode != newMode) {
+          _themeMode = newMode;
+          await _db.saveSetting('theme', val);
+          changed = true;
+        }
+      }
+      if (settings.containsKey('cityName')) {
+        final val = settings['cityName'] as String;
+        if (_cityName != val) {
+          final coords = _majorCitiesCoordinates[val];
+          if (coords != null) {
+            await updatePrayerCity(val, coords['lat']!, coords['lng']!);
+          } else {
+            final list = await PrayerTimesService.getCities(search: val);
+            if (list.isNotEmpty) {
+              final first = list.first;
+              await updatePrayerCity(first.title, double.parse(first.lat), double.parse(first.lng));
+            }
+          }
+          changed = true;
+        }
+      }
+      if (changed) {
+        notifyListeners();
+      }
+    });
+
+    // Sync settings to native on startup
+    final themeStr = _themeMode == ThemeMode.dark ? 'dark' : (_themeMode == ThemeMode.light ? 'light' : 'system');
+    await WidgetService.syncAllSettings(
+      arabicFont: _widgetArabicFont,
+      widgetTheme: _widgetTheme,
+      themeMode: themeStr,
+      cityName: _cityName,
+    );
+
     _updateStreak();
     _isLoading = false;
     notifyListeners();
@@ -83,8 +190,17 @@ class AppProvider extends ChangeNotifier {
 
   void toggleTheme() {
     _themeMode = _themeMode == ThemeMode.light ? ThemeMode.dark : ThemeMode.light;
-    _db.saveSetting('theme', _themeMode == ThemeMode.dark ? 'dark' : 'light');
+    final themeStr = _themeMode == ThemeMode.dark ? 'dark' : 'light';
+    _db.saveSetting('theme', themeStr);
     notifyListeners();
+
+    // Sync theme change to native
+    WidgetService.syncAllSettings(
+      arabicFont: _widgetArabicFont,
+      widgetTheme: _widgetTheme,
+      themeMode: themeStr,
+      cityName: _cityName,
+    );
   }
 
   Future<void> updateUserProfile(UserProfile profile) async {
@@ -108,6 +224,15 @@ class AppProvider extends ChangeNotifier {
         await WidgetService.updateWidgetData(cityName: name, prayerTime: pt);
       }
     } catch (_) {}
+
+    // Sync city change to native
+    final themeStr = _themeMode == ThemeMode.dark ? 'dark' : (_themeMode == ThemeMode.light ? 'light' : 'system');
+    await WidgetService.syncAllSettings(
+      arabicFont: _widgetArabicFont,
+      widgetTheme: _widgetTheme,
+      themeMode: themeStr,
+      cityName: name,
+    );
   }
 
   Future<void> saveDua(Dua dua) async {
@@ -155,5 +280,22 @@ class AppProvider extends ChangeNotifier {
     _userStats = UserStats(streak: _userStats.streak, lastActiveDate: _userStats.lastActiveDate, duaViewCounts: newCounts);
     await _db.saveUserStats(_userStats);
     notifyListeners();
+  }
+
+  Future<void> updateWidgetSettings(String font, String theme) async {
+    _widgetArabicFont = font;
+    _widgetTheme = theme;
+    await _db.saveSetting('widgetArabicFont', font);
+    await _db.saveSetting('widgetTheme', theme);
+    notifyListeners();
+    
+    // Sync settings with native macOS widget via WidgetService
+    final themeStr = _themeMode == ThemeMode.dark ? 'dark' : (_themeMode == ThemeMode.light ? 'light' : 'system');
+    await WidgetService.syncAllSettings(
+      arabicFont: font,
+      widgetTheme: theme,
+      themeMode: themeStr,
+      cityName: _cityName,
+    );
   }
 }

@@ -1,14 +1,175 @@
 import WidgetKit
 import SwiftUI
 
-// MARK: - Color Palette
-let goldColor = Color(red: 0.92, green: 0.76, blue: 0.38)     // #ECC266 (Premium gold)
-let emeraldColor = Color(red: 0.00, green: 0.75, blue: 0.48)  // #00BF80 (Emerald accent)
-let darkBgGradient = LinearGradient(
-    colors: [Color(red: 0.04, green: 0.07, blue: 0.06), Color(red: 0.01, green: 0.02, blue: 0.02)],
-    startPoint: .topLeading,
-    endPoint: .bottomTrailing
-)
+// MARK: - Dynamic Theme (Light / Dark)
+
+struct WidgetTheme {
+    let colorScheme: ColorScheme
+    let userTheme: String
+    let userFont: String
+    
+    init(colorScheme: ColorScheme) {
+        self.colorScheme = colorScheme
+        let sharedDefaults = UserDefaults(suiteName: "65896B2437.group.com.nursaat.nursaatFlutter")
+        self.userTheme = sharedDefaults?.string(forKey: "widgetTheme") ?? "system"
+        self.userFont = sharedDefaults?.string(forKey: "arabicFont") ?? "handjet"
+    }
+    
+    // Dynamic background style (system translucent material or classic gradients)
+    var bgGradient: AnyShapeStyle {
+        if userTheme == "classic" {
+            if colorScheme == .dark {
+                return AnyShapeStyle(
+                    LinearGradient(
+                        colors: [Color(red: 0.04, green: 0.07, blue: 0.06), Color(red: 0.01, green: 0.02, blue: 0.02)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+            } else {
+                return AnyShapeStyle(
+                    LinearGradient(
+                        colors: [Color(red: 0.94, green: 0.96, blue: 0.95), Color(red: 0.88, green: 0.92, blue: 0.90)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+            }
+        } else {
+            #if os(macOS)
+            return AnyShapeStyle(.thinMaterial) // Premium translucent glass for macOS
+            #else
+            return AnyShapeStyle(.background)   // Standard system background for iOS
+            #endif
+        }
+    }
+    
+    // Gold accent (Islamic character, contrast-adjusted for light/dark)
+    var gold: Color {
+        if userTheme == "classic" {
+            return Color(red: 0.92, green: 0.76, blue: 0.38)
+        } else {
+            return colorScheme == .dark
+                ? Color(red: 0.92, green: 0.76, blue: 0.38)
+                : Color(red: 0.72, green: 0.52, blue: 0.08)
+        }
+    }
+    
+    // Dynamic accent color (Islamic green #0a4f3a)
+    var accent: Color {
+        return Color(red: 10.0/255.0, green: 79.0/255.0, blue: 58.0/255.0)
+    }
+    
+    // Primary text (system adaptive or classic solid)
+    var primaryText: Color {
+        if userTheme == "classic" {
+            return colorScheme == .dark ? .white : Color(red: 0.1, green: 0.1, blue: 0.12)
+        } else {
+            return .primary
+        }
+    }
+    
+    // Secondary text (system adaptive or classic solid)
+    var secondaryText: Color {
+        if userTheme == "classic" {
+            return colorScheme == .dark ? .white.opacity(0.55) : Color(red: 0.4, green: 0.42, blue: 0.48)
+        } else {
+            return .secondary
+        }
+    }
+    
+    // Subtle text (system adaptive or classic solid)
+    var subtleText: Color {
+        if userTheme == "classic" {
+            return colorScheme == .dark ? .white.opacity(0.8) : Color(red: 0.25, green: 0.27, blue: 0.3)
+        } else {
+            return .secondary.opacity(0.8)
+        }
+    }
+    
+    // Card background (uses adaptive opacity)
+    var cardBg: Color {
+        if userTheme == "classic" {
+            return colorScheme == .dark ? Color.white.opacity(0.03) : Color.white.opacity(0.7)
+        } else {
+            return colorScheme == .dark ? Color.white.opacity(0.04) : Color.black.opacity(0.03)
+        }
+    }
+    
+    // Card border (uses adaptive opacity)
+    var cardBorder: Color {
+        if userTheme == "classic" {
+            return colorScheme == .dark ? Color.white.opacity(0.06) : Color.black.opacity(0.08)
+        } else {
+            return colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06)
+        }
+    }
+    
+    // Accent glow shadow
+    var accentShadow: Color {
+        accent.opacity(colorScheme == .dark ? 0.25 : 0.15)
+    }
+    
+    // Accent ring background
+    var accentRingBg: Color {
+        accent.opacity(0.12)
+    }
+    
+    // Active prayer column bg
+    var activeBg: Color {
+        accent.opacity(0.08)
+    }
+    
+    // Active prayer border
+    var activeBorder: Color {
+        accent.opacity(0.2)
+    }
+    
+    // Gold border for dua card
+    var goldBorder: Color {
+        gold.opacity(0.15)
+    }
+    
+    var panelBg: Color {
+        colorScheme == .dark ? Color.white.opacity(0.055) : Color.white.opacity(0.74)
+    }
+    
+    var panelStrongBg: Color {
+        colorScheme == .dark ? Color.black.opacity(0.18) : Color.white.opacity(0.86)
+    }
+    
+    var divider: Color {
+        colorScheme == .dark ? Color.white.opacity(0.09) : Color.black.opacity(0.08)
+    }
+    
+    var mutedFill: Color {
+        colorScheme == .dark ? Color.white.opacity(0.07) : Color.black.opacity(0.045)
+    }
+    
+    var warmAccent: Color {
+        colorScheme == .dark ? Color(red: 0.95, green: 0.67, blue: 0.28) : Color(red: 0.76, green: 0.42, blue: 0.08)
+    }
+    
+    // Helper to resolve custom font or system fallback
+    func arabicFont(size: CGFloat) -> Font {
+        switch userFont.lowercased() {
+        case "handjet": return .custom("Handjet-Bold", size: size)
+        case "amiri": return .custom("Amiri-Regular", size: size)
+        case "scheherazade", "scheherazadenew": return .custom("ScheherazadeNew-Regular", size: size)
+        case "cairo": return .custom("Cairo-Regular", size: size)
+        case "tajawal": return .custom("Tajawal-Regular", size: size)
+        case "reemkufi": return .custom("ReemKufi", size: size)
+        case "lateef": return .custom("Lateef-Regular", size: size)
+        case "elmessiri": return .custom("ElMessiri-Regular", size: size)
+        case "almarai": return .custom("Almarai-Regular", size: size)
+        case "kufam": return .custom("Kufam-Regular", size: size)
+        default: return .system(size: size - 4, weight: .bold, design: .serif)
+        }
+    }
+}
+
+// Legacy global constant (for non-widget code)
+let goldColor = Color(red: 0.92, green: 0.76, blue: 0.38)
 
 // MARK: - Helper function for system icons
 func getPrayerIconName(for name: String) -> String {
@@ -94,7 +255,7 @@ struct NurSaatProvider: TimelineProvider {
         var cityName = "Қарағанды"
         
         // Try reading from shared UserDefaults
-        if let sharedDefaults = UserDefaults(suiteName: "group.com.nursaat.nursaatFlutter") {
+        if let sharedDefaults = UserDefaults(suiteName: "65896B2437.group.com.nursaat.nursaatFlutter") {
             fajr = sharedDefaults.string(forKey: "fajr") ?? fajr
             sunrise = sharedDefaults.string(forKey: "sunrise") ?? sunrise
             dhuhr = sharedDefaults.string(forKey: "dhuhr") ?? dhuhr
@@ -212,99 +373,274 @@ struct NurSaatProvider: TimelineProvider {
 
 // MARK: - Reusable UI Helper Components
 
-struct IconItem<Content: View>: View {
-    let bgColor: Color
-    let isCircle: Bool
-    let content: Content
-    
-    init(bgColor: Color, isCircle: Bool = false, @ViewBuilder content: () -> Content) {
-        self.bgColor = bgColor
-        self.isCircle = isCircle
-        self.content = content()
+extension NurSaatEntry {
+    var prayerItems: [(name: String, time: String)] {
+        [
+            ("Таң", fajr),
+            ("Күн", sunrise),
+            ("Бесін", dhuhr),
+            ("Екінті", asr),
+            ("Ақшам", maghrib),
+            ("Құптан", isha)
+        ]
     }
+}
+
+struct WidgetBackdrop: View {
+    let theme: WidgetTheme
     
     var body: some View {
-        ZStack {
-            if isCircle {
-                Circle()
-                    .fill(bgColor)
-                    .frame(width: 16, height: 16)
-            } else {
-                RoundedRectangle(cornerRadius: 3.5)
-                    .fill(bgColor)
-                    .frame(width: 16, height: 16)
+        GeometryReader { proxy in
+            ZStack(alignment: .topTrailing) {
+                LinearGradient(
+                    colors: [
+                        theme.accent.opacity(theme.colorScheme == .dark ? 0.18 : 0.10),
+                        theme.gold.opacity(theme.colorScheme == .dark ? 0.08 : 0.06),
+                        Color.clear
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                
+                VStack(spacing: 8) {
+                    ForEach(0..<5, id: \.self) { _ in
+                        Capsule()
+                            .fill(theme.divider)
+                            .frame(width: proxy.size.width * 0.34, height: 1)
+                    }
+                }
+                .rotationEffect(.degrees(-28))
+                .offset(x: proxy.size.width * 0.16, y: proxy.size.height * 0.08)
+                
+                Image(systemName: "moon.stars.fill")
+                    .font(.system(size: min(proxy.size.width, proxy.size.height) * 0.22, weight: .semibold))
+                    .foregroundColor(theme.gold.opacity(theme.colorScheme == .dark ? 0.08 : 0.06))
+                    .offset(x: -10, y: 8)
             }
-            content
-                .foregroundColor(.white)
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+struct WidgetHeader: View {
+    let entry: NurSaatEntry
+    let theme: WidgetTheme
+    var showDate: Bool = true
+    
+    var body: some View {
+        HStack(spacing: 7) {
+            Image("NursaatMark")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 24, height: 24)
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(theme.divider, lineWidth: 0.6)
+                )
+                .shadow(color: theme.accent.opacity(0.12), radius: 4, x: 0, y: 1)
+            
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 4) {
+                    Image(systemName: "location.north.fill")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundColor(theme.accent)
+                    Text(entry.cityName)
+                        .font(.system(size: 12, weight: .heavy, design: .rounded))
+                        .foregroundColor(theme.primaryText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                }
+                
+                if showDate {
+                    Text(entry.hijriDate)
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .foregroundColor(theme.secondaryText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+            }
+            
+            Spacer(minLength: 4)
         }
     }
 }
 
-struct StairIconsGrid: View {
+struct PrayerProgressRing: View {
+    let entry: NurSaatEntry
+    let theme: WidgetTheme
+    let size: CGFloat
+    
     var body: some View {
-        VStack(alignment: .trailing, spacing: 2) {
-            // Row 1
-            HStack(spacing: 2) {
-                IconItem(bgColor: Color(red: 0.5, green: 0.1, blue: 0.6)) {
-                    Image(systemName: "calendar")
-                        .font(.system(size: 7))
-                }
-                IconItem(bgColor: Color(red: 0.05, green: 0.6, blue: 0.4), isCircle: true) {
-                    Image(systemName: "moon.fill")
-                        .font(.system(size: 7))
-                }
+        ZStack {
+            Circle()
+                .stroke(theme.accent.opacity(0.13), lineWidth: max(3, size * 0.085))
+            
+            ProgressView(timerInterval: entry.currentPrayerDate...entry.nextPrayerDate, countsDown: true)
+                .progressViewStyle(.circular)
+                .tint(theme.accent)
+                .frame(width: size, height: size)
+            
+            Circle()
+                .fill(theme.panelStrongBg)
+                .frame(width: size * 0.56, height: size * 0.56)
+            
+            Image(systemName: getPrayerIconName(for: entry.nextPrayerName))
+                .font(.system(size: size * 0.24, weight: .bold))
+                .foregroundColor(theme.accent)
+        }
+        .frame(width: size, height: size)
+    }
+}
+
+struct NextPrayerSummary: View {
+    let entry: NurSaatEntry
+    let theme: WidgetTheme
+    var timerSize: CGFloat
+    var compact: Bool = false
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: compact ? 4 : 6) {
+            HStack(spacing: 5) {
+                Image(systemName: "sparkle.magnifyingglass")
+                    .font(.system(size: compact ? 8 : 9, weight: .bold))
+                    .foregroundColor(theme.warmAccent)
+                Text("Келесі намаз")
+                    .font(.system(size: compact ? 8.5 : 9.5, weight: .bold))
+                    .foregroundColor(theme.secondaryText)
+                    .lineLimit(1)
             }
             
-            // Row 2
-            HStack(spacing: 2) {
-                IconItem(bgColor: Color(red: 0.0, green: 0.45, blue: 0.85)) {
-                    Image(systemName: "mountain.2.fill")
-                        .font(.system(size: 7))
-                }
-                IconItem(bgColor: Color(red: 0.0, green: 0.7, blue: 0.5)) {
-                    Text("محمد")
-                        .font(.system(size: 5.5, weight: .bold))
-                }
-                IconItem(bgColor: Color(red: 0.1, green: 0.2, blue: 0.8), isCircle: true) {
-                    Image(systemName: "seal.fill")
-                        .font(.system(size: 7))
-                }
-            }
+            Text(entry.nextPrayerDate, style: .timer)
+                .font(.system(size: timerSize, weight: .black, design: .rounded))
+                .foregroundColor(theme.accent)
+                .lineLimit(1)
+                .minimumScaleFactor(0.66)
+                .shadow(color: theme.accentShadow, radius: compact ? 4 : 7, x: 0, y: 0)
             
-            // Row 3
-            HStack(spacing: 2) {
-                // Custom Kaaba
-                ZStack {
-                    RoundedRectangle(cornerRadius: 3)
-                        .fill(Color(red: 0.9, green: 0.6, blue: 0.1))
-                        .frame(width: 16, height: 16)
-                    VStack(spacing: 0) {
-                        Color.black
-                            .frame(width: 12, height: 12)
-                            .cornerRadius(1)
-                            .overlay(
-                                Rectangle()
-                                    .fill(Color(red: 0.95, green: 0.8, blue: 0.2))
-                                    .frame(height: 1.5)
-                                    .offset(y: -1.5)
-                            )
-                    }
-                }
-                IconItem(bgColor: Color(red: 0.2, green: 0.1, blue: 0.9)) {
-                    Image(systemName: "building.columns.fill")
-                        .font(.system(size: 7))
-                }
-                IconItem(bgColor: Color(red: 0.0, green: 0.65, blue: 0.4), isCircle: false) {
-                    Image(systemName: "sun.max.fill")
-                        .font(.system(size: 7))
-                        .foregroundColor(Color(red: 0.95, green: 0.8, blue: 0.2))
-                }
-                IconItem(bgColor: Color(red: 0.5, green: 0.1, blue: 0.7), isCircle: true) {
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 7))
-                }
+            HStack(spacing: 6) {
+                Text(entry.nextPrayerName)
+                    .font(.system(size: compact ? 11 : 12, weight: .heavy, design: .rounded))
+                    .foregroundColor(theme.primaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                
+                Text(entry.nextPrayerTime)
+                    .font(.system(size: compact ? 10.5 : 11.5, weight: .bold, design: .monospaced))
+                    .foregroundColor(theme.warmAccent)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 3)
+                    .background(
+                        Capsule()
+                            .fill(theme.gold.opacity(0.12))
+                    )
             }
         }
+    }
+}
+
+struct PrayerChip: View {
+    let name: String
+    let time: String
+    let active: Bool
+    let theme: WidgetTheme
+    var compact: Bool = false
+    
+    var body: some View {
+        HStack(spacing: compact ? 4 : 6) {
+            Image(systemName: getPrayerIconName(for: name))
+                .font(.system(size: compact ? 8.5 : 9.5, weight: .bold))
+                .foregroundColor(active ? theme.accent : theme.secondaryText)
+                .frame(width: compact ? 12 : 14)
+            
+            VStack(alignment: .leading, spacing: 1) {
+                Text(name)
+                    .font(.system(size: compact ? 8.5 : 9.5, weight: active ? .heavy : .semibold))
+                    .foregroundColor(active ? theme.primaryText : theme.secondaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                
+                Text(time)
+                    .font(.system(size: compact ? 9 : 10.5, weight: .bold, design: .monospaced))
+                    .foregroundColor(active ? theme.accent : theme.subtleText)
+            }
+            
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, compact ? 6 : 8)
+        .padding(.vertical, compact ? 5 : 7)
+        .background(
+            RoundedRectangle(cornerRadius: 7)
+                .fill(active ? theme.accent.opacity(0.12) : theme.mutedFill)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 7)
+                .stroke(active ? theme.accent.opacity(0.24) : theme.divider, lineWidth: 0.6)
+        )
+    }
+}
+
+struct PrayerStrip: View {
+    let entry: NurSaatEntry
+    let theme: WidgetTheme
+    
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(entry.prayerItems.indices, id: \.self) { index in
+                let item = entry.prayerItems[index]
+                VStack(spacing: 3) {
+                    Circle()
+                        .fill(item.name == entry.nextPrayerName ? theme.accent : theme.divider)
+                        .frame(width: 5, height: 5)
+                    Text(item.time)
+                        .font(.system(size: 7.5, weight: .bold, design: .monospaced))
+                        .foregroundColor(item.name == entry.nextPrayerName ? theme.accent : theme.secondaryText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+    }
+}
+
+struct DuaPanel: View {
+    let entry: NurSaatEntry
+    let theme: WidgetTheme
+    var lineLimit: Int
+    var compact: Bool = false
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: compact ? 5 : 7) {
+            HStack(spacing: 5) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: compact ? 9 : 10.5, weight: .bold))
+                    .foregroundColor(theme.warmAccent)
+                Text(entry.duaTitle)
+                    .font(.system(size: compact ? 9.5 : 10.8, weight: .heavy))
+                    .foregroundColor(theme.warmAccent)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            
+            Text(entry.duaText)
+                .font(.system(size: compact ? 9.8 : 10.8, weight: .medium))
+                .foregroundColor(theme.subtleText)
+                .lineSpacing(2)
+                .lineLimit(lineLimit)
+                .minimumScaleFactor(0.82)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+        }
+        .padding(compact ? 8 : 10)
+        .background(
+            RoundedRectangle(cornerRadius: 8)
+                .fill(theme.panelBg)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 8)
+                .stroke(theme.gold.opacity(0.16), lineWidth: 0.6)
+        )
     }
 }
 
@@ -314,8 +650,7 @@ struct SmallWidget: Widget {
     let kind: String = "NurSaatSmall"
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: NurSaatProvider()) { entry in
-            SmallView(entry: entry)
-                .containerBackground(darkBgGradient, for: .widget)
+            SmallWidgetWrapper(entry: entry)
         }
         .configurationDisplayName("Намаз уақыты")
         .description("Келесі намаз уақытын көрсетеді")
@@ -323,72 +658,47 @@ struct SmallWidget: Widget {
     }
 }
 
+struct SmallWidgetWrapper: View {
+    let entry: NurSaatEntry
+    @Environment(\.colorScheme) var colorScheme
+    var body: some View {
+        let theme = WidgetTheme(colorScheme: colorScheme)
+        SmallView(entry: entry, theme: theme)
+            .containerBackground(theme.bgGradient, for: .widget)
+    }
+}
+
 struct SmallView: View {
     let entry: NurSaatEntry
+    let theme: WidgetTheme
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Header Row: City Name and Hijri Date
-            HStack(spacing: 3) {
-                Image(systemName: "mappin.and.ellipse")
-                    .font(.system(size: 8))
-                    .foregroundColor(goldColor.opacity(0.8))
+        ZStack {
+            WidgetBackdrop(theme: theme)
+            
+            VStack(alignment: .leading, spacing: 8) {
+                WidgetHeader(entry: entry, theme: theme)
                 
-                Text(entry.cityName)
-                    .font(.system(size: 9.5, weight: .bold))
-                    .foregroundColor(.white.opacity(0.45))
-                    .lineLimit(1)
+                Spacer(minLength: 0)
                 
-                Spacer()
-                
-                Text(entry.hijriDate)
-                    .font(.system(size: 9.5, weight: .bold))
-                    .foregroundColor(.white.opacity(0.45))
-            }
-            
-            Spacer(minLength: 4)
-            
-            // Hero section: Big glowing ticking countdown
-            VStack(alignment: .leading, spacing: 0) {
-                Text(entry.nextPrayerDate, style: .timer)
-                    .font(.system(size: 30, weight: .black, design: .rounded))
-                    .foregroundColor(Color(red: 0.0, green: 0.55, blue: 1.0))
-                    .shadow(color: Color(red: 0.0, green: 0.55, blue: 1.0).opacity(0.35), radius: 8, x: 0, y: 0)
-                    .frame(height: 34)
-            }
-            
-            Spacer(minLength: 4)
-            
-            // Next Prayer info at the bottom with neon progress ring
-            HStack(spacing: 8) {
-                ZStack {
-                    Circle()
-                        .stroke(Color(red: 0.0, green: 0.55, blue: 1.0).opacity(0.15), lineWidth: 3)
-                        .frame(width: 28, height: 28)
-                    
-                    ProgressView(timerInterval: entry.currentPrayerDate...entry.nextPrayerDate, countsDown: true)
-                        .progressViewStyle(.circular)
-                        .tint(Color(red: 0.0, green: 0.55, blue: 1.0))
-                        .frame(width: 28, height: 28)
-                    
-                    Image(systemName: getPrayerIconName(for: entry.nextPrayerName))
-                        .font(.system(size: 9.5, weight: .bold))
-                        .foregroundColor(Color(red: 0.0, green: 0.55, blue: 1.0))
+                HStack(alignment: .center, spacing: 9) {
+                    PrayerProgressRing(entry: entry, theme: theme, size: 38)
+                    NextPrayerSummary(entry: entry, theme: theme, timerSize: 24, compact: true)
                 }
+                .padding(8)
+                .background(
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(theme.panelStrongBg)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .stroke(theme.divider, lineWidth: 0.6)
+                )
                 
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("КЕЛЕСІ НАМАЗ")
-                        .font(.system(size: 8, weight: .heavy))
-                        .foregroundColor(goldColor.opacity(0.75))
-                        .tracking(0.5)
-                    
-                    Text("\(entry.nextPrayerName) · \(entry.nextPrayerTime)")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundColor(.white)
-                }
+                PrayerStrip(entry: entry, theme: theme)
             }
+            .padding(12)
         }
-        .padding(12)
     }
 }
 
@@ -396,8 +706,7 @@ struct MediumWidget: Widget {
     let kind: String = "NurSaatMedium"
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: NurSaatProvider()) { entry in
-            MediumView(entry: entry)
-                .containerBackground(darkBgGradient, for: .widget)
+            MediumWidgetWrapper(entry: entry)
         }
         .configurationDisplayName("Намаз уақыты")
         .description("Намаз уақыттарын толығырақ көрсетеді")
@@ -405,104 +714,62 @@ struct MediumWidget: Widget {
     }
 }
 
+struct MediumWidgetWrapper: View {
+    let entry: NurSaatEntry
+    @Environment(\.colorScheme) var colorScheme
+    var body: some View {
+        let theme = WidgetTheme(colorScheme: colorScheme)
+        MediumView(entry: entry, theme: theme)
+            .containerBackground(theme.bgGradient, for: .widget)
+    }
+}
+
 struct MediumView: View {
     let entry: NurSaatEntry
+    let theme: WidgetTheme
     var body: some View {
-        HStack(spacing: 16) {
-            // Left Column: Next Prayer Info with Circular Progress
-            VStack(alignment: .leading, spacing: 0) {
-                // Header (City & Hijri)
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 3) {
-                        Image(systemName: "mappin.and.ellipse")
-                            .font(.system(size: 9))
-                            .foregroundColor(goldColor.opacity(0.8))
-                        
-                        Text(entry.cityName)
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundColor(.white.opacity(0.45))
-                            .lineLimit(1)
-                    }
-                    
-                    Text(entry.hijriDate)
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundColor(.white.opacity(0.45))
-                }
-                
-                Spacer()
-                
-                // Big Countdown
-                Text(entry.nextPrayerDate, style: .timer)
-                    .font(.system(size: 28, weight: .black, design: .rounded))
-                    .foregroundColor(Color(red: 0.0, green: 0.55, blue: 1.0))
-                    .shadow(color: Color(red: 0.0, green: 0.55, blue: 1.0).opacity(0.35), radius: 6, x: 0, y: 0)
-                    .frame(height: 32)
-                
-                Spacer()
-                
-                // Progress Ring & Next Prayer name/time
-                HStack(spacing: 8) {
-                    ZStack {
-                        Circle()
-                            .stroke(Color(red: 0.0, green: 0.55, blue: 1.0).opacity(0.15), lineWidth: 3)
-                            .frame(width: 30, height: 30)
-                        
-                        ProgressView(timerInterval: entry.currentPrayerDate...entry.nextPrayerDate, countsDown: true)
-                            .progressViewStyle(.circular)
-                            .tint(Color(red: 0.0, green: 0.55, blue: 1.0))
-                            .frame(width: 30, height: 30)
-                        
-                        Image(systemName: getPrayerIconName(for: entry.nextPrayerName))
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundColor(Color(red: 0.0, green: 0.55, blue: 1.0))
-                    }
-                    
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("КЕЛЕСІ НАМАЗ")
-                            .font(.system(size: 8, weight: .heavy))
-                            .foregroundColor(goldColor.opacity(0.75))
-                            .tracking(0.5)
-                        
-                        Text("\(entry.nextPrayerName) · \(entry.nextPrayerTime)")
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundColor(.white)
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        ZStack {
+            WidgetBackdrop(theme: theme)
             
-            // Right Column: Glassmorphic Dua Box
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 4) {
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 10))
-                        .foregroundColor(goldColor)
-                    Text(entry.duaTitle)
-                        .font(.system(size: 10.5, weight: .bold))
-                        .foregroundColor(goldColor)
-                        .lineLimit(1)
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 8) {
+                    WidgetHeader(entry: entry, theme: theme)
+                    
+                    HStack(spacing: 9) {
+                        PrayerProgressRing(entry: entry, theme: theme, size: 44)
+                        NextPrayerSummary(entry: entry, theme: theme, timerSize: 22, compact: true)
+                    }
+                    .padding(9)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(theme.panelStrongBg)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8)
+                            .stroke(theme.divider, lineWidth: 0.6)
+                    )
+                    
+                    PrayerStrip(entry: entry, theme: theme)
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 
-                Text(entry.duaText)
-                    .font(.system(size: 10.5, weight: .medium))
-                    .foregroundColor(.white.opacity(0.85))
-                    .lineSpacing(2)
-                    .multilineTextAlignment(.leading)
-                    .frame(maxHeight: .infinity, alignment: .topLeading)
-                    .minimumScaleFactor(0.9)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "book.closed.fill")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundColor(theme.accent)
+                        Text("Дұға")
+                            .font(.system(size: 10.5, weight: .heavy, design: .rounded))
+                            .foregroundColor(theme.primaryText)
+                        Spacer(minLength: 0)
+                    }
+                    
+                    DuaPanel(entry: entry, theme: theme, lineLimit: 4, compact: true)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-            .padding(10)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(Color.white.opacity(0.04))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 12)
-                    .stroke(Color.white.opacity(0.06), lineWidth: 0.5)
-            )
+            .padding(12)
         }
-        .padding(12)
     }
 }
 
@@ -510,8 +777,7 @@ struct LargeWidget: Widget {
     let kind: String = "NurSaatLarge"
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: NurSaatProvider()) { entry in
-            LargeView(entry: entry)
-                .containerBackground(darkBgGradient, for: .widget)
+            LargeWidgetWrapper(entry: entry)
         }
         .configurationDisplayName("Намаз уақыты")
         .description("Толық намаз уақыттары")
@@ -519,120 +785,81 @@ struct LargeWidget: Widget {
     }
 }
 
+struct LargeWidgetWrapper: View {
+    let entry: NurSaatEntry
+    @Environment(\.colorScheme) var colorScheme
+    var body: some View {
+        let theme = WidgetTheme(colorScheme: colorScheme)
+        LargeView(entry: entry, theme: theme)
+            .containerBackground(theme.bgGradient, for: .widget)
+    }
+}
+
 struct LargeView: View {
     let entry: NurSaatEntry
+    let theme: WidgetTheme
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            // Header: City/Date + Stair Icons
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 3) {
-                        Image(systemName: "mappin.and.ellipse")
-                            .font(.system(size: 10))
-                            .foregroundColor(goldColor.opacity(0.8))
-                        Text(entry.cityName)
-                            .font(.system(size: 11.5, weight: .bold))
-                            .foregroundColor(.white.opacity(0.45))
+        ZStack {
+            WidgetBackdrop(theme: theme)
+            
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .center, spacing: 8) {
+                    WidgetHeader(entry: entry, theme: theme)
+                    
+                    HStack(spacing: 5) {
+                        Image(systemName: "calendar")
+                            .font(.system(size: 9, weight: .bold))
+                        Text("Бүгін")
+                            .font(.system(size: 9.5, weight: .heavy, design: .rounded))
                     }
-                    Text(entry.hijriDate)
-                        .font(.system(size: 11.5, weight: .bold))
-                        .foregroundColor(.white.opacity(0.45))
+                    .foregroundColor(theme.warmAccent)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .background(
+                        Capsule()
+                            .fill(theme.gold.opacity(0.11))
+                    )
                 }
-                Spacer()
-                StairIconsGrid()
-            }
-            
-            // Next Prayer Highlight Box with Progress Ring
-            HStack(spacing: 12) {
-                ZStack {
-                    Circle()
-                        .stroke(Color(red: 0.0, green: 0.55, blue: 1.0).opacity(0.15), lineWidth: 3.5)
-                        .frame(width: 44, height: 44)
+                
+                HStack(spacing: 12) {
+                    PrayerProgressRing(entry: entry, theme: theme, size: 52)
                     
-                    ProgressView(timerInterval: entry.currentPrayerDate...entry.nextPrayerDate, countsDown: true)
-                        .progressViewStyle(.circular)
-                        .tint(Color(red: 0.0, green: 0.55, blue: 1.0))
-                        .frame(width: 44, height: 44)
+                    NextPrayerSummary(entry: entry, theme: theme, timerSize: 26)
                     
-                    Image(systemName: getPrayerIconName(for: entry.nextPrayerName))
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundColor(Color(red: 0.0, green: 0.55, blue: 1.0))
+                    Spacer(minLength: 4)
+                }
+                .padding(10)
+                .background(
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(theme.panelStrongBg)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .stroke(theme.divider, lineWidth: 0.6)
+                )
+                
+                LazyVGrid(
+                    columns: [
+                        GridItem(.flexible(), spacing: 6),
+                        GridItem(.flexible(), spacing: 6),
+                        GridItem(.flexible(), spacing: 6)
+                    ],
+                    spacing: 6
+                ) {
+                    ForEach(entry.prayerItems.indices, id: \.self) { index in
+                        let item = entry.prayerItems[index]
+                        PrayerChip(
+                            name: item.name,
+                            time: item.time,
+                            active: item.name == entry.nextPrayerName,
+                            theme: theme
+                        )
+                    }
                 }
                 
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("КЕЛЕСІ НАМАЗ")
-                        .font(.system(size: 8.5, weight: .heavy))
-                        .foregroundColor(goldColor.opacity(0.75))
-                        .tracking(0.5)
-                    Text("\(entry.nextPrayerName) · \(entry.nextPrayerTime)")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundColor(.white)
-                }
-                
-                Spacer()
-                
-                Text(entry.nextPrayerDate, style: .timer)
-                    .font(.system(size: 24, weight: .black, design: .rounded))
-                    .foregroundColor(Color(red: 0.0, green: 0.55, blue: 1.0))
-                    .shadow(color: Color(red: 0.0, green: 0.55, blue: 1.0).opacity(0.35), radius: 6, x: 0, y: 0)
+                DuaPanel(entry: entry, theme: theme, lineLimit: 3)
             }
-            .padding(10)
-            .background(Color.white.opacity(0.03))
-            .cornerRadius(12)
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.06), lineWidth: 0.5))
-            
-            // Grid of all 6 prayers
-            HStack(spacing: 4) {
-                prayerColumn(name: "Таң", time: entry.fajr, active: entry.nextPrayerName == "Таң")
-                prayerColumn(name: "Күн", time: entry.sunrise, active: entry.nextPrayerName == "Күн")
-                prayerColumn(name: "Бесін", time: entry.dhuhr, active: entry.nextPrayerName == "Бесін")
-                prayerColumn(name: "Екінті", time: entry.asr, active: entry.nextPrayerName == "Екінті")
-                prayerColumn(name: "Ақшам", time: entry.maghrib, active: entry.nextPrayerName == "Ақшам")
-                prayerColumn(name: "Құптан", time: entry.isha, active: entry.nextPrayerName == "Құптан")
-            }
-            
-            // Dua Card
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(spacing: 4) {
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 11))
-                        .foregroundColor(goldColor)
-                    Text(entry.duaTitle)
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundColor(goldColor)
-                }
-                Text(entry.duaText)
-                    .font(.system(size: 10.5, weight: .medium))
-                    .foregroundColor(.white.opacity(0.85))
-                    .lineLimit(3)
-                    .lineSpacing(2)
-                    .multilineTextAlignment(.leading)
-            }
-            .padding(10)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.white.opacity(0.03))
-            .cornerRadius(12)
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(goldColor.opacity(0.12), lineWidth: 0.5))
+            .padding(12)
         }
-        .padding(12)
-    }
-    
-    private func prayerColumn(name: String, time: String, active: Bool) -> some View {
-        VStack(spacing: 4) {
-            Text(name)
-                .font(.system(size: 9.5, weight: active ? .black : .bold))
-                .foregroundColor(active ? goldColor : .white.opacity(0.4))
-            Text(time)
-                .font(.system(size: 10.5, weight: active ? .heavy : .medium, design: .monospaced))
-                .foregroundColor(active ? Color(red: 0.0, green: 0.55, blue: 1.0) : .white.opacity(0.75))
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 7)
-        .background(active ? Color(red: 0.0, green: 0.55, blue: 1.0).opacity(0.1) : Color.clear)
-        .cornerRadius(8)
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(active ? Color(red: 0.0, green: 0.55, blue: 1.0).opacity(0.25) : Color.clear, lineWidth: 0.5)
-        )
     }
 }

@@ -8,6 +8,7 @@ import '../providers/tasbih_provider.dart';
 import '../models/user_profile.dart';
 import '../models/user_stats.dart';
 import '../services/prayer_times_service.dart';
+import '../services/widget_service.dart';
 import '../widgets/dua_card.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -118,7 +119,7 @@ class _ProfilePageState extends State<ProfilePage> {
         style: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.w700),
         decoration: const InputDecoration(border: UnderlineInputBorder(), focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: AppColors.accent, width: 2))),
         autofocus: true,
-        onSubmitted: (v) { if (v.trim().isNotEmpty) context.read<AppProvider>().updateUserProfile(UserProfile(name: v.trim(), age: profile?.age, gender: profile?.gender, avatar: profile?.avatar, goals: profile?.goals)); setState(() => _isEditing = false); },
+        onSubmitted: (v) { if (v.trim().isNotEmpty && v.length <= 50) context.read<AppProvider>().updateUserProfile(UserProfile(name: v.trim(), age: profile?.age, gender: profile?.gender, avatar: profile?.avatar, goals: profile?.goals)); setState(() => _isEditing = false); },
         onTapOutside: (_) => setState(() => _isEditing = false),
       );
     }
@@ -154,15 +155,49 @@ class _ProfilePageState extends State<ProfilePage> {
 
   // Settings
   Widget _buildSettings(AppProvider app) {
+    final themeStr = app.themeMode == ThemeMode.dark
+        ? 'Күңгірт'
+        : (app.themeMode == ThemeMode.light ? 'Ақ' : 'Жүйелік');
+
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text('Баптаулар', style: GoogleFonts.inter(fontSize: 17, fontWeight: FontWeight.w600)),
       const SizedBox(height: 12),
       NeumorphismCard(child: Column(children: [
-        _settingRow(Icons.location_on_rounded, 'Қала', Row(mainAxisSize: MainAxisSize.min, children: [Text(app.cityName, style: GoogleFonts.inter(color: AppColors.textSecondary)), const SizedBox(width: 4), Icon(Icons.chevron_right_rounded, size: 18, color: Colors.grey.shade400)]), () => _showCityPicker(app)),
+        _settingRow(
+          Icons.location_on_rounded,
+          'Қала',
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            Text(app.cityName, style: GoogleFonts.inter(color: AppColors.textSecondary)),
+            const SizedBox(width: 4),
+            Icon(Icons.chevron_right_rounded, size: 18, color: Colors.grey.shade400)
+          ]),
+          () => WidgetService.openNativeSettings(),
+        ),
         const Divider(height: 1),
-        _settingRow(Icons.language_rounded, 'Тіл', Text('Қазақша', style: GoogleFonts.inter(color: AppColors.textSecondary))),
+        _settingRow(
+          Icons.dark_mode_rounded,
+          'Интерфейс түсі',
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            Text(themeStr, style: GoogleFonts.inter(color: AppColors.textSecondary)),
+            const SizedBox(width: 4),
+            Icon(Icons.chevron_right_rounded, size: 18, color: Colors.grey.shade400)
+          ]),
+          () => WidgetService.openNativeSettings(),
+        ),
         const Divider(height: 1),
-        _settingRow(Icons.dark_mode_rounded, 'Түс', Switch(value: app.themeMode == ThemeMode.dark, onChanged: (_) => app.toggleTheme(), activeThumbColor: AppColors.accent)),
+        _settingRow(
+          Icons.tune_rounded,
+          'Виджет және жүйелік баптаулар (macOS)',
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('Ашу', style: GoogleFonts.inter(color: AppColors.accent, fontWeight: FontWeight.w600)),
+              const SizedBox(width: 4),
+              const Icon(Icons.open_in_new_rounded, size: 14, color: AppColors.accent),
+            ],
+          ),
+          () => WidgetService.openNativeSettings(),
+        ),
       ])),
     ]);
   }

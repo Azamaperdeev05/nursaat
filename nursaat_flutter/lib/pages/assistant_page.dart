@@ -1,4 +1,6 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../config/theme.dart';
@@ -6,6 +8,7 @@ import '../widgets/liquid_glass.dart';
 import '../providers/chat_provider.dart';
 import '../providers/app_provider.dart';
 import '../models/chat_message.dart';
+import '../models/dua.dart';
 
 class AssistantPage extends StatefulWidget {
   const AssistantPage({super.key});
@@ -44,7 +47,6 @@ class _AssistantPageState extends State<AssistantPage> {
       body: SafeArea(
         child: Column(
           children: [
-            // Messages or empty state
             Expanded(
               child: active == null
                   ? const Center(child: CircularProgressIndicator())
@@ -52,7 +54,6 @@ class _AssistantPageState extends State<AssistantPage> {
                       ? _buildEmptyState()
                       : _buildChatView(chat, app),
             ),
-            // Input area
             _buildInput(chat, app),
           ],
         ),
@@ -154,7 +155,42 @@ class _AssistantPageState extends State<AssistantPage> {
                 padding: const EdgeInsets.only(top: 14),
                 child: NeumorphismCard(
                   padding: const EdgeInsets.all(14),
-                  child: Text(c['explanation'] as String, style: GoogleFonts.inter(fontSize: 13, height: 1.6)),
+                  child: MarkdownBody(
+                    data: c['explanation'] as String,
+                    styleSheet: MarkdownStyleSheet(
+                      p: GoogleFonts.inter(fontSize: 13, height: 1.6),
+                      h1: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold),
+                      h2: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w600),
+                      h3: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600),
+                      strong: GoogleFonts.inter(fontWeight: FontWeight.w700),
+                      em: GoogleFonts.inter(fontStyle: FontStyle.italic),
+                      code: GoogleFonts.inter(backgroundColor: Colors.grey.shade200, fontSize: 12),
+                      blockquote: GoogleFonts.inter(fontStyle: FontStyle.italic, color: AppColors.textSecondary),
+                    ),
+                  ),
+                ),
+              ),
+            // Сақтау батырмасы
+            if (c['title'] != null && c['arabic'] != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: GestureDetector(
+                  onTap: () => _saveDua(c),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: AppColors.accent,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.bookmark_add_rounded, color: Colors.white, size: 18),
+                        const SizedBox(width: 8),
+                        Text('Сақтау', style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w500)),
+                      ],
+                    ),
+                  ),
                 ),
               ),
           ]),
@@ -164,12 +200,33 @@ class _AssistantPageState extends State<AssistantPage> {
     return const SizedBox.shrink();
   }
 
+  void _saveDua(Map<String, dynamic> c) {
+    final app = context.read<AppProvider>();
+    final dua = Dua(
+      id: 'ai-${DateTime.now().millisecondsSinceEpoch}',
+      category: 'ai',
+      title: c['title'] as String?,
+      arabic: c['arabic'] as String? ?? '',
+      transliterationKz: c['transliteration_kz'] as String? ?? '',
+      translationKz: c['translation_kz'] as String? ?? '',
+      tags: ['AI', 'жеке'],
+    );
+    app.saveDua(dua);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Дұға сақталды!', style: GoogleFonts.inter()),
+        backgroundColor: AppColors.accent,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
+  }
+
   Widget _buildInput(ChatProvider chat, AppProvider app) {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       child: Row(
         children: [
-          // New chat button
           GestureDetector(
             onTap: () => chat.startNewChat(),
             child: Container(
@@ -180,7 +237,6 @@ class _AssistantPageState extends State<AssistantPage> {
             ),
           ),
           const SizedBox(width: 10),
-          // Text field
           Expanded(
             child: Container(
               decoration: neumorphismInset(context, radius: 24),
@@ -204,7 +260,6 @@ class _AssistantPageState extends State<AssistantPage> {
             ),
           ),
           const SizedBox(width: 10),
-          // Send button
           GestureDetector(
             onTap: chat.isLoading ? null : () {
               final t = _controller.text;

@@ -51,6 +51,25 @@ class _HomePageState extends State<HomePage> {
   void _updateCountdown() {
     if (_prayerTime == null) return;
     final now = DateTime.now();
+
+    // Check if any prayer time matches the current time exactly (hour, minute, second == 0)
+    final prayerItems = [
+      ("Таң", _prayerTime!.fajr),
+      ("Күн", _prayerTime!.sunrise),
+      ("Бесін", _prayerTime!.dhuhr),
+      ("Екінті", _prayerTime!.asr),
+      ("Ақшам", _prayerTime!.maghrib),
+      ("Құптан", _prayerTime!.isha),
+    ];
+    for (final item in prayerItems) {
+      final p = item.$2.split(':');
+      final h = int.parse(p[0]);
+      final m = int.parse(p[1]);
+      if (now.hour == h && now.minute == m && now.second == 0) {
+        WidgetService.showNotchNotification(prayerName: item.$1, prayerTime: item.$2);
+      }
+    }
+
     final prayers = [
       _prayerTime!.fajr, _prayerTime!.sunrise, _prayerTime!.dhuhr,
       _prayerTime!.asr, _prayerTime!.maghrib, _prayerTime!.isha,
@@ -189,14 +208,21 @@ class _HomePageState extends State<HomePage> {
       Text('Бүгінгі намаз уақыттары', style: GoogleFonts.inter(fontSize: 17, fontWeight: FontWeight.w600)),
       const SizedBox(height: 12),
       NeumorphismCard(padding: const EdgeInsets.symmetric(vertical: 4), child: Column(
-        children: prayers.map((p) => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          child: Row(children: [
-            SizedBox(width: 70, child: Text(p['name'] as String, style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w500))),
-            Icon(Icons.volume_up_rounded, color: Colors.grey.shade400, size: 18),
-            const Spacer(),
-            Text(p['time'] as String, style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w700)),
-          ]),
+        children: prayers.map((p) => GestureDetector(
+          onTap: () => WidgetService.showNotchNotification(
+            prayerName: p['name'] as String,
+            prayerTime: p['time'] as String,
+          ),
+          behavior: HitTestBehavior.opaque,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            child: Row(children: [
+              SizedBox(width: 70, child: Text(p['name'] as String, style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w500))),
+              Icon(Icons.volume_up_rounded, color: Colors.grey.shade400, size: 18),
+              const Spacer(),
+              Text(p['time'] as String, style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w700)),
+            ]),
+          ),
         )).toList(),
       )),
     ]);

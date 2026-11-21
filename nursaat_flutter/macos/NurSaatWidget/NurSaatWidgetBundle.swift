@@ -7,5 +7,6 @@ struct NurSaatWidgetBundle: WidgetBundle {
         SmallWidget()
         MediumWidget()
         LargeWidget()
+        AsmaulHusnaWidget()
     }
 }

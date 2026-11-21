@@ -1,6 +1,10 @@
 import WidgetKit
 import SwiftUI
 
+extension Color {
+    static let islamicGreen = Color(red: 10.0/255.0, green: 79.0/255.0, blue: 58.0/255.0)
+}
+
 // MARK: - Entry Model
 struct NurSaatEntry: TimelineEntry {
     let date: Date
@@ -135,7 +139,7 @@ struct DuaSmallView: View {
             HStack(spacing: 4) {
                 Image(systemName: "book.fill")
                     .font(.system(size: 11))
-                    .foregroundColor(Color(red: 0, green: 0.66, blue: 0.42))
+                    .foregroundColor(.islamicGreen)
                 Text(entry.duaTitle)
                     .font(.system(size: 12, weight: .semibold))
                     .lineLimit(1)
@@ -186,7 +190,7 @@ struct PrayerMediumView: View {
                 HStack(spacing: 4) {
                     Image(systemName: "moon.stars.fill")
                         .font(.system(size: 12))
-                        .foregroundColor(Color(red: 0, green: 0.66, blue: 0.42))
+                        .foregroundColor(.islamicGreen)
                     Text("Келесі намаз")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundColor(.secondary)
@@ -201,7 +205,7 @@ struct PrayerMediumView: View {
             Spacer()
             Text(entry.nextPrayerTime)
                 .font(.system(size: 40, weight: .bold, design: .rounded))
-                .foregroundColor(Color(red: 0, green: 0.66, blue: 0.42))
+                .foregroundColor(.islamicGreen)
         }
         .padding(14)
     }
@@ -236,7 +240,7 @@ struct TasbihLargeView: View {
             HStack {
                 Image(systemName: "moon.stars.fill")
                     .font(.system(size: 14))
-                    .foregroundColor(Color(red: 0, green: 0.66, blue: 0.42))
+                    .foregroundColor(.islamicGreen)
                 Text(entry.tasbihText)
                     .font(.system(size: 15, weight: .semibold))
                 Spacer()
@@ -250,7 +254,7 @@ struct TasbihLargeView: View {
                     .frame(width: 140, height: 140)
                 Circle()
                     .trim(from: 0, to: CGFloat(entry.tasbihCount) / CGFloat(entry.tasbihTarget))
-                    .stroke(Color(red: 0, green: 0.66, blue: 0.42), style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                    .stroke(.islamicGreen, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                     .frame(width: 140, height: 140)
                     .rotationEffect(.degrees(-90))
                 VStack(spacing: 2) {

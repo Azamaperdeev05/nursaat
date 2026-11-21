@@ -231,7 +231,10 @@ class TasbihPage extends StatelessWidget {
           const SizedBox(height: 12),
           TextField(
             onChanged: (v) => text = v,
-            decoration: const InputDecoration(hintText: 'Зікір мәтіні'),
+            maxLength: 100,
+            decoration: const InputDecoration(
+              hintText: "Зікір мәтіні (макс. 100 таңба)",
+            ),
           ),
           const SizedBox(height: 8),
           TextField(

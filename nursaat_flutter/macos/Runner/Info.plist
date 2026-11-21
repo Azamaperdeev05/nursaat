@@ -32,5 +32,7 @@
 	<string>Намаз уақыттарын анықтау үшін геолокация қажет.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Намаз уақыттарын анықтау үшін геолокация қажет.</string>
+	<key>ATSApplicationFontsPath</key>
+	<string>.</string>
 </dict>
 </plist>

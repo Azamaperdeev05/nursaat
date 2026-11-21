@@ -1,40 +1,61 @@
 import Cocoa
 import FlutterMacOS
-import WidgetKit
+import SwiftUI
+import CoreText
+
+func registerAppFont(named name: String) {
+    let fontURL = Bundle.main.url(forResource: name, withExtension: "ttf") ?? Bundle.main.url(forResource: name, withExtension: "ttf", subdirectory: "Fonts")
+    guard let url = fontURL else {
+        print("Warning: Font file \(name).ttf not found in bundle.")
+        return
+    }
+    
+    var error: Unmanaged<CFError>?
+    if CTFontManagerRegisterFontsForURL(url as CFURL, .process, &error) {
+        print("Success: Registered font \(name)")
+    } else {
+        if let error = error?.takeRetainedValue() {
+            let code = CFErrorGetCode(error)
+            if code != 105 && code != 305 {
+                print("Error: Failed to register font \(name): \(error.localizedDescription)")
+            }
+        }
+    }
+}
 
 class MainFlutterWindow: NSWindow {
   override func awakeFromNib() {
-    let flutterViewController = FlutterViewController()
-    let windowFrame = self.frame
-    self.contentViewController = flutterViewController
-    self.setFrame(windowFrame, display: true)
+    // Register all custom fonts
+    registerAppFont(named: "Handjet-Regular")
+    registerAppFont(named: "Handjet-Bold")
+    registerAppFont(named: "Amiri-Regular")
+    registerAppFont(named: "ScheherazadeNew-Regular")
+    registerAppFont(named: "Cairo-Regular")
+    registerAppFont(named: "Tajawal-Regular")
+    registerAppFont(named: "ReemKufi-Regular")
+    registerAppFont(named: "Lateef-Regular")
+    registerAppFont(named: "ElMessiri-Regular")
+    registerAppFont(named: "Almarai-Regular")
+    registerAppFont(named: "Kufam-Regular")
 
-    RegisterGeneratedPlugins(registry: flutterViewController)
-
-    let channel = FlutterMethodChannel(name: "com.nursaat/widget", binaryMessenger: flutterViewController.engine.binaryMessenger)
-    channel.setMethodCallHandler { (call, result) in
-      if call.method == "updateData",
-         let args = call.arguments as? [String: Any] {
-        if let sharedDefaults = UserDefaults(suiteName: "group.com.nursaat.nursaatFlutter") {
-          sharedDefaults.set(args["cityName"] as? String, forKey: "cityName")
-          sharedDefaults.set(args["fajr"] as? String, forKey: "fajr")
-          sharedDefaults.set(args["sunrise"] as? String, forKey: "sunrise")
-          sharedDefaults.set(args["dhuhr"] as? String, forKey: "dhuhr")
-          sharedDefaults.set(args["asr"] as? String, forKey: "asr")
-          sharedDefaults.set(args["maghrib"] as? String, forKey: "maghrib")
-          sharedDefaults.set(args["isha"] as? String, forKey: "isha")
-          sharedDefaults.synchronize()
-          
-          if #available(macOS 10.16, *) {
-            WidgetCenter.shared.reloadAllTimelines()
-          }
-        }
-        result(nil)
-      } else {
-        result(FlutterMethodNotImplemented)
-      }
+    let nativeView = NativeMainView()
+    let hostingController = NSHostingController(rootView: nativeView.environmentObject(AppState.shared))
+    self.contentViewController = hostingController
+    
+    // Set solid window and content background color for strict minimalism
+    let isDark = AppState.shared.themeMode == "dark"
+    self.backgroundColor = isDark ? .black : .white
+    self.isOpaque = true
+    if let contentView = self.contentView {
+        contentView.wantsLayer = true
+        contentView.layer?.backgroundColor = isDark ? NSColor.black.cgColor : NSColor.white.cgColor
     }
-
+    
+    // Silently register plugins to keep Xcode target building successfully,
+    // though the Flutter engine won't be displayed on-screen.
+    let flutterViewController = FlutterViewController()
+    RegisterGeneratedPlugins(registry: flutterViewController)
+    
     super.awakeFromNib()
   }
 }
